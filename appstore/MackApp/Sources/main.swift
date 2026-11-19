@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var feed: FeedOverlay?
     var timer: Timer?
     var settingsWindow: NSWindow?
+    var popoverWeb: WKWebView!
     var loginBox: NSButton?
     var loginNote: NSTextField?
     let args = CommandLine.arguments
@@ -34,8 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let cfg = config("warroom")
         let css = "body{padding:10px!important;min-height:0!important} .card{box-shadow:none!important;border:0!important}"
         cfg.userContentController.addUserScript(WKUserScript(source: "var s=document.createElement('style');s.textContent='\(css)';document.head.appendChild(s);", injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 500, height: 800), configuration: cfg)
-        let vc = NSViewController(); vc.view = web
+        let web = WKWebView(frame: NSRect(x: 0, y: 36, width: 500, height: 764), configuration: cfg)
+        web.autoresizingMask = [.width, .height]; popoverWeb = web
+        // a native footer, so Quit (and the other commands) are always visible in the popover
+        let bar = NSStackView(frame: NSRect(x: 0, y: 0, width: 500, height: 36)); bar.orientation = .horizontal; bar.spacing = 8; bar.edgeInsets = NSEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
+        func button(_ t: String, _ a: Selector) -> NSButton { let b = NSButton(title: t, target: self, action: a); b.bezelStyle = .rounded; b.controlSize = .small; return b }
+        let spacer = NSView(); spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        [button("Open War Room", #selector(openWarRoom)), button("Settings…", #selector(openSettings)), spacer, button("Quit M.A.C.K.", #selector(quit))].forEach { bar.addArrangedSubview($0) }
+        bar.autoresizingMask = [.width]
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 800)); root.addSubview(web); root.addSubview(bar)
+        let vc = NSViewController(); vc.view = root
         popover.contentViewController = vc; popover.contentSize = NSSize(width: 500, height: 800); popover.behavior = .transient; popover.appearance = NSAppearance(named: .darkAqua)
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.setReadout(Stats.shared.latest) }
         let a = args; if a.contains("--war") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openWarRoom() } }
@@ -67,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         if popover.isShown { popover.performClose(nil) }
         else if let b = item.button {
-            (popover.contentViewController?.view as? WKWebView)?.load(URLRequest(url: appBase))
+            popoverWeb.load(URLRequest(url: appBase))
             popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY); popover.contentViewController?.view.window?.makeKey()
         }
     }
@@ -92,12 +101,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             web.load(URLRequest(url: appBase.appendingPathComponent("war")))
             w.center(); warWindow = w
         } else if let web = warWindow?.contentView as? WKWebView, web.url?.path != "/war" { web.load(URLRequest(url: appBase.appendingPathComponent("war"))) }
+        NSApp.setActivationPolicy(.regular)   // while the window is open the app has a Dock icon and a real menu bar with an App menu (About, Settings, Quit)
         NSApp.activate(ignoringOtherApps: true); warWindow?.makeKeyAndOrderFront(nil)
     }
 
     // closing the window must also stop the page, or its hum keeps playing
     func windowWillClose(_ n: Notification) {
         if (n.object as? NSWindow) === warWindow, let web = warWindow?.contentView as? WKWebView { feed?.view.isHidden = true; web.load(URLRequest(url: URL(string: "about:blank")!)) }
+        DispatchQueue.main.async { self.refreshActivationPolicy() }
+    }
+    /// back to a menu-bar-only app once no window is left
+    func refreshActivationPolicy() {
+        if args.contains("--selftest") { return }
+        let open = [warWindow, settingsWindow].contains { $0 != nil && ($0!.isVisible || $0!.isMiniaturized) }
+        if !open { NSApp.setActivationPolicy(.accessory) }
     }
     func windowDidEnterFullScreen(_ n: Notification) { (warWindow?.contentView as? WKWebView)?.evaluateJavaScript("window.setNativeFS && setNativeFS(true)") }
     func windowDidExitFullScreen(_ n: Notification) { (warWindow?.contentView as? WKWebView)?.evaluateJavaScript("window.setNativeFS && setNativeFS(false)") }
@@ -123,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func openSettings() {
         if settingsWindow == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 150), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            w.title = "M.A.C.K. Settings"; w.isReleasedWhenClosed = false
+            w.title = "M.A.C.K. Settings"; w.isReleasedWhenClosed = false; w.delegate = self
             let box = NSButton(checkboxWithTitle: "Open M.A.C.K. when I log in", target: self, action: #selector(toggleLogin(_:)))
             box.frame = NSRect(x: 24, y: 92, width: 330, height: 22)
             let note = NSTextField(wrappingLabelWithString: "M.A.C.K. shows its readout in the menu bar. It only starts at login if you turn this on.")
@@ -132,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             loginBox = box; loginNote = note; settingsWindow = w; w.center()
         }
         loginBox?.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        NSApp.activate(ignoringOtherApps: true); settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true); settingsWindow?.makeKeyAndOrderFront(nil)
     }
     @objc func toggleLogin(_ sender: NSButton) {
         do { if sender.state == .on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; loginNote?.stringValue = "M.A.C.K. shows its readout in the menu bar. It only starts at login if you turn this on." }
@@ -176,6 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 }
             }
             run(0); return
+        }
+        if what == "footer" {   // the popover's native footer: print its buttons
+            let titles = (popover.contentViewController?.view.subviews ?? []).flatMap { ($0 as? NSStackView)?.arrangedSubviews ?? [] }.compactMap { ($0 as? NSButton)?.title }
+            print("popover footer buttons:", titles); print("DONE"); NSApp.terminate(nil); return
         }
         if what == "popover" {
             let w = NSWindow(contentRect: NSRect(x: 40, y: 80, width: 500, height: 800), styleMask: [.titled], backing: .buffered, defer: false)

@@ -149,7 +149,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Resources/web\"\nrm -rf \"$DEST\"; mkdir -p \"$DEST/audio\"\nSRC=\"${SRCROOT}/../..\"\npython3 \"${SRCROOT}/../tools/make-store-web.py\" >/dev/null     # store wording (see appstore/tools/make-store-web.py)\ncp \"${SRCROOT}/../web/index.html\" \"${SRCROOT}/../web/war.html\" \"$DEST/\"\ncp -R \"$SRC/vendor\" \"$DEST/vendor\"\ncp \"$SRC\"/audio/*.mp3 \"$DEST/audio/\"\ncp -R \"$SRC/audio/fx\" \"$DEST/audio/fx\"\n";
+			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Resources/web\"\nrm -rf \"$DEST\"; mkdir -p \"$DEST/audio\"\nSRC=\"${SRCROOT}/../..\"\npython3 \"${SRCROOT}/../tools/make-store-web.py\" >/dev/null     # store wording (see appstore/tools/make-store-web.py)\ncp \"${SRCROOT}/../web/index.html\" \"${SRCROOT}/../web/war.html\" \"$DEST/\"\ncp -R \"$SRC/vendor\" \"$DEST/vendor\"\ncp \"$SRC\"/audio/*.mp3 \"$DEST/audio/\"\ncp -R \"$SRC/audio/fx\" \"$DEST/audio/fx\"\n# the App Store rejects files carrying the com.apple.quarantine attribute (anything downloaded from the web has it)\nxattr -cr \"$DEST\" || true\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -201,7 +201,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -304,7 +304,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
