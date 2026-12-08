@@ -2,6 +2,10 @@
 
 **Your Mac's CPU, GPU, memory, network and disk, shown as a 1980s war room.**
 
+<a href="https://apps.apple.com/app/m-a-c-k-system-monitor/id6832131974"><img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-mac-app-store/black/en-us" alt="Download on the Mac App Store" height="44"></a>
+
+Get it free on the [Mac App Store](https://apps.apple.com/app/m-a-c-k-system-monitor/id6832131974), or build it yourself from this repository (below).
+
 M.A.C.K. is a free macOS system monitor in two parts:
 
 - a tiny **menu-bar readout** (`C 22%  G 0%  M 62%`, coloured green / yellow / red) that opens a compact dashboard, and
@@ -58,7 +62,7 @@ That opens the war room at <http://localhost:8765/war>. (The menu-bar icon needs
 
 ### Mac App Store edition
 
-A sandboxed edition for the Mac App Store is in preparation. It is **not available yet**. Its source is in [`appstore/`](appstore/README.md) if you are curious or want to build it yourself.
+The easiest way to get M.A.C.K. is the free [Mac App Store edition](https://apps.apple.com/app/m-a-c-k-system-monitor/id6832131974) (Apple silicon, macOS 13 or newer). It is sandboxed, needs no developer tools, and updates through the App Store. Its wording differs slightly from this repository's build (the show is called "Global Meltdown"). Its source is in [`appstore/`](appstore/README.md).
 
 ### If macOS complains
 

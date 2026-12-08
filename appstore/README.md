@@ -1,6 +1,6 @@
 # M.A.C.K. for the Mac App Store (sandboxed edition)
 
-This folder holds the **sandboxed edition** of M.A.C.K., prepared for the Mac App Store. It is not on the store yet. The main project in the parent folder (Python server plus a Swift shell) is unchanged and still the easiest way to try M.A.C.K.
+This folder holds the **sandboxed edition** of M.A.C.K., published on the Mac App Store: https://apps.apple.com/app/m-a-c-k-system-monitor/id6832131974 The main project in the parent folder (Python server plus a Swift shell) is unchanged and still the easiest way to try M.A.C.K.
 
 ## How it differs from the main build
 
